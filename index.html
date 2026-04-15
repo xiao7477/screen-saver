@@ -1,0 +1,1230 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>屏保模式</title>
+    <style>
+        @font-face {
+            font-family: 'LogoSCUnbounded';
+            src: url('./LogoSCUnboundedSans-Regular.ttf') format('truetype');
+            font-weight: normal;
+            font-style: normal;
+        }
+
+        @font-face {
+            font-family: 'LogoSCUnbounded';
+            src: url('./LogoSCUnboundedSans-Regular.ttf') format('truetype');
+            font-weight: bold;
+            font-style: normal;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        html, body {
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+        }
+        body {
+            background: #050510;
+            user-select: none;
+            cursor: default;
+            font-family: 'LogoSCUnbounded', -apple-system, BlinkMacSystemFont, 'PingFang SC', sans-serif;
+        }
+
+        /* ========== 模式导航圆点 ========== */
+        .mode-dots {
+            position: fixed;
+            top: 30px;
+            left: 50%;
+            transform: translateX(-50%);
+            display: flex;
+            gap: 12px;
+            z-index: 100;
+        }
+
+        .mode-dot {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.3);
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .mode-dot:hover {
+            transform: scale(1.2);
+            background: rgba(255, 255, 255, 0.5);
+        }
+
+        .mode-dot.active {
+            background: rgba(138, 43, 226, 0.9);
+            box-shadow: 0 0 10px rgba(138, 43, 226, 0.6);
+            animation: dotBreath 2s ease-in-out infinite;
+        }
+
+        @keyframes dotBreath {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.15); }
+        }
+
+        /* ========== 模式容器 ========== */
+        .mode-container {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.3s ease;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .mode-container.active {
+            opacity: 1;
+            pointer-events: auto;
+        }
+
+        /* ========== 模式1: 渐变光效背景 ========== */
+        .mode1-body {
+            background: #050510;
+            position: relative;
+            width: 100%;
+            height: 100%;
+        }
+
+        .mode1-body .center-content {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+        }
+
+        .mode1-body .warning-icon {
+            position: absolute;
+            bottom: 10vh;
+            left: 50%;
+            transform: translateX(-50%);
+        }
+
+        .mode1-body .bottom-hint {
+            position: absolute;
+            bottom: 3vh;
+            left: 50%;
+            transform: translateX(-50%);
+        }
+
+        .bg-flow {
+            position: fixed; top: 0; left: 0;
+            width: 100%; height: 100%;
+            z-index: 1;
+            overflow: hidden;
+        }
+
+        .flow-orb {
+            position: absolute;
+            border-radius: 50%;
+            filter: blur(60px);
+            will-change: transform, opacity;
+        }
+
+        .flow-orb:nth-child(1) {
+            width: 55vw; height: 55vw;
+            background: radial-gradient(circle, rgba(138, 43, 226, 0.5) 0%, rgba(75, 0, 130, 0.2) 50%, transparent 70%);
+            top: -15%; left: -20%;
+            animation: floatOrb1 8s ease-in-out infinite;
+        }
+
+        .flow-orb:nth-child(2) {
+            width: 45vw; height: 45vw;
+            background: radial-gradient(circle, rgba(186, 85, 211, 0.4) 0%, rgba(148, 0, 211, 0.15) 60%, transparent 80%);
+            bottom: -10%; right: -15%;
+            animation: floatOrb2 10s ease-in-out infinite;
+        }
+
+        .flow-orb:nth-child(3) {
+            width: 35vw; height: 35vw;
+            background: radial-gradient(circle, rgba(100, 180, 255, 0.25) 0%, rgba(75, 100, 200, 0.1) 50%, transparent 70%);
+            top: 25%; right: 10%;
+            animation: floatOrb3 7s ease-in-out infinite;
+        }
+
+        .flow-orb:nth-child(4) {
+            width: 40vw; height: 40vw;
+            background: radial-gradient(circle, rgba(255, 107, 107, 0.2) 0%, rgba(180, 80, 150, 0.1) 50%, transparent 70%);
+            bottom: 15%; left: 5%;
+            animation: floatOrb4 9s ease-in-out infinite;
+        }
+
+        @keyframes floatOrb1 {
+            0%, 100% { transform: translate(0, 0) scale(1); }
+            33% { transform: translate(10vw, -8vh) scale(1.15); }
+            66% { transform: translate(-8vw, 10vh) scale(0.9); }
+        }
+
+        @keyframes floatOrb2 {
+            0%, 100% { transform: translate(0, 0) scale(1); }
+            33% { transform: translate(-12vw, 8vh) scale(1.2); }
+            66% { transform: translate(10vw, -10vh) scale(0.85); }
+        }
+
+        @keyframes floatOrb3 {
+            0%, 100% { transform: translate(0, 0) scale(1); }
+            50% { transform: translate(-12vw, -12vh) scale(1.1); }
+        }
+
+        @keyframes floatOrb4 {
+            0%, 100% { transform: translate(0, 0) scale(1); }
+            50% { transform: translate(15vw, -8vh) scale(1.15); }
+        }
+
+        .center-content {
+            position: relative;
+            z-index: 10;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            text-align: center;
+        }
+
+        .logo-text {
+            font-family: 'LogoSCUnbounded', sans-serif;
+            font-size: clamp(48px, 10vw, 120px);
+            font-weight: 700;
+            letter-spacing: 4px;
+            color: rgba(138, 43, 226, 0.6);
+            text-shadow:
+                0 0 40px rgba(186, 85, 211, 0.15),
+                0 0 80px rgba(138, 43, 226, 0.1),
+                0 2px 4px rgba(0, 0, 0, 0.1);
+            margin-bottom: 12px;
+            animation: textBreath 6s ease-in-out infinite;
+        }
+
+        @keyframes textBreath {
+            0%, 100% {
+                color: rgba(138, 43, 226, 0.5);
+                text-shadow:
+                    0 0 35px rgba(186, 85, 211, 0.12),
+                    0 0 70px rgba(138, 43, 226, 0.08);
+            }
+            50% {
+                color: rgba(138, 43, 226, 0.8);
+                text-shadow:
+                    0 0 50px rgba(186, 85, 211, 0.2),
+                    0 0 100px rgba(138, 43, 226, 0.12);
+            }
+        }
+
+        .logo-text.warning-mode {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 12px;
+        }
+
+        .logo-text.warning-mode .text-left,
+        .logo-text.warning-mode .text-right {
+            white-space: nowrap;
+        }
+
+        .inline-icon {
+            width: clamp(84px, 16.8vw, 178px);
+            height: auto;
+            filter: drop-shadow(0 0 20px rgba(255, 95, 85, 0.3));
+            animation: inlineIconBreath 2.33s ease-in-out infinite;
+        }
+
+        @keyframes inlineIconBreath {
+            0%, 100% {
+                transform: scale(0.94);
+                opacity: 0.75;
+            }
+            50% {
+                transform: scale(1.06);
+                opacity: 1;
+            }
+        }
+
+        .sub-text {
+            font-family: 'LogoSCUnbounded', sans-serif;
+            font-size: clamp(14px, 2.5vw, 24px);
+            font-weight: 400;
+            letter-spacing: 10px;
+            color: rgba(255, 255, 255, 0.2);
+            text-transform: uppercase;
+            animation: textBreath 6s ease-in-out infinite;
+        }
+
+        .warning-icon {
+            position: absolute;
+            bottom: 10vh;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 10;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            animation: warningBreath 3.5s ease-in-out infinite;
+            transition: opacity 0.3s ease;
+        }
+
+        .warning-icon.hidden {
+            opacity: 0 !important;
+            pointer-events: none;
+            animation: none !important;
+        }
+
+        .warning-svg {
+            width: clamp(56px, 11.2vw, 119px);
+            height: auto;
+            filter: drop-shadow(0 0 20px rgba(255, 95, 85, 0.3));
+        }
+
+        @keyframes warningBreath {
+            0%, 100% {
+                transform: translateX(-50%) scale(0.94);
+                opacity: 0.75;
+            }
+            50% {
+                transform: translateX(-50%) scale(1.06);
+                opacity: 1;
+            }
+        }
+
+        .bottom-hint {
+            position: absolute;
+            bottom: 3vh;
+            left: 50%;
+            transform: translateX(-50%);
+            font-family: 'LogoSCUnbounded', sans-serif;
+            font-size: clamp(10px, 1.4vw, 13px);
+            color: rgba(255, 255, 255, 0.12);
+            letter-spacing: 3px;
+            z-index: 10;
+        }
+
+        /* ========== 模式2: 翻页时钟 (复用index2) ========== */
+        .ambient-light {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: 80vw;
+            height: 80vw;
+            background: radial-gradient(circle, rgba(138, 43, 226, 0.5) 0%, rgba(148, 0, 211, 0.3) 40%, rgba(0, 0, 0, 0) 70%);
+            transform: translate(-50%, -50%);
+            filter: blur(80px);
+            z-index: 1;
+            animation: flowLight 6s infinite alternate ease-in-out;
+            pointer-events: none;
+        }
+
+        .ambient-light-2 {
+            position: absolute;
+            top: 20%;
+            left: 30%;
+            width: 60vw;
+            height: 60vw;
+            background: radial-gradient(circle, rgba(186, 85, 211, 0.4) 0%, rgba(0, 0, 0, 0) 60%);
+            filter: blur(60px);
+            z-index: 1;
+            animation: flowLight2 8s infinite alternate-reverse ease-in-out;
+            pointer-events: none;
+        }
+
+        .ambient-light-3 {
+            position: absolute;
+            bottom: 15%;
+            right: 20%;
+            width: 50vw;
+            height: 50vw;
+            background: radial-gradient(circle, rgba(75, 0, 130, 0.35) 0%, rgba(0, 0, 0, 0) 65%);
+            filter: blur(70px);
+            z-index: 1;
+            animation: flowLight3 10s infinite alternate ease-in-out;
+            pointer-events: none;
+        }
+
+        @keyframes flowLight {
+            0% { transform: translate(-50%, -50%) scale(0.8) translate(15vw, -5vh); }
+            50% { transform: translate(-50%, -50%) scale(1.1) translate(-10vw, 15vh); }
+            100% { transform: translate(-50%, -50%) scale(0.9) translate(-15vw, -10vh); }
+        }
+
+        @keyframes flowLight2 {
+            0% { transform: scale(1) translate(0, 0); }
+            100% { transform: scale(1.3) translate(20vw, 20vh); }
+        }
+
+        @keyframes flowLight3 {
+            0% { transform: translate(-50%, -50%) scale(0.9) translate(-10vw, 10vh); }
+            100% { transform: translate(-50%, -50%) scale(1.2) translate(15vw, -15vh); }
+        }
+
+        .clock-container {
+            position: relative;
+            z-index: 10;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            transform-style: preserve-3d;
+            perspective: 1000px;
+        }
+
+        .tick-ring {
+            position: absolute;
+            width: 936px;
+            height: 648px;
+            transform-style: preserve-3d;
+            transform: rotateX(75deg);
+            top: 50%;
+            margin-top: -173px;
+        }
+
+        .tick {
+            position: absolute;
+            width: 5px;
+            background: rgba(138, 43, 226, 0.4);
+            border-radius: 3px;
+            left: 50%;
+            top: 50%;
+            transform-origin: center bottom;
+            transition: height 0.3s ease, opacity 0.3s ease, background 0.3s ease, z-index 0.3s ease;
+        }
+
+        .tick.major {
+            width: 6px;
+            background: rgba(138, 43, 226, 0.6);
+        }
+
+        .tick.active {
+            background: rgba(186, 85, 211, 1);
+            box-shadow: 0 0 20px rgba(186, 85, 211, 0.9);
+        }
+
+        .clock {
+            position: relative;
+            display: flex;
+            gap: 20px;
+            margin: 0 auto;
+            z-index: 5;
+            transform-style: preserve-3d;
+        }
+
+        .date-label {
+            position: absolute;
+            top: -40px;
+            left: 50%;
+            transform: translateX(-50%);
+            color: rgba(255, 255, 255, 0.5);
+            font-size: 16px;
+            font-family: 'LogoSCUnbounded', sans-serif;
+            font-weight: normal;
+            letter-spacing: 2px;
+            white-space: nowrap;
+        }
+
+        .unit {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .unit-label {
+            color: rgba(255, 255, 255, 0.6);
+            text-transform: uppercase;
+            font-size: 14px;
+            letter-spacing: 2px;
+        }
+
+        .flip-card {
+            position: relative;
+            width: 240px;
+            height: 280px;
+            font-size: 120px;
+            font-weight: bold;
+            color: #e0e0e0;
+            perspective: 400px;
+        }
+
+        .flip-card::before {
+            content: '';
+            position: absolute;
+            top: 50%;
+            left: 0;
+            width: 100%;
+            height: 0;
+            border-top: 2px solid rgba(0,0,0,0.5);
+            z-index: 10;
+        }
+
+        .top-half, .flip-top {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 50%;
+            background-color: rgba(26, 10, 32, 0.85);
+            border-radius: 10px 10px 0 0;
+            overflow: hidden;
+            z-index: 1;
+        }
+
+        .flip-top {
+            z-index: 3;
+            transform-origin: bottom;
+        }
+
+        .top-half span, .flip-top span {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 200%;
+            line-height: 280px;
+            text-align: center;
+        }
+
+        .bottom-half, .flip-bottom {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            width: 100%;
+            height: 50%;
+            background-color: rgba(26, 10, 32, 0.85);
+            border-radius: 0 0 10px 10px;
+            overflow: hidden;
+            z-index: 1;
+        }
+
+        .flip-bottom {
+            z-index: 2;
+            transform-origin: top;
+        }
+
+        .bottom-half span, .flip-bottom span {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            width: 100%;
+            height: 200%;
+            line-height: 280px;
+            text-align: center;
+        }
+
+        .flipping .flip-top {
+            animation: flipTop 0.6s ease-in forwards;
+        }
+
+        .flipping .flip-bottom {
+            animation: flipBottom 0.6s ease-in forwards;
+        }
+
+        @keyframes flipTop {
+            0% { transform: rotateX(0deg); }
+            100% { transform: rotateX(-180deg); }
+        }
+
+        @keyframes flipBottom {
+            0% { transform: rotateX(180deg); }
+            100% { transform: rotateX(0deg); }
+        }
+
+        /* ========== 模式3: WebGL流体 ========== */
+        .mode3-body {
+            background: #020104;
+        }
+
+        #bgCanvas {
+            position: fixed; top: 0; left: 0;
+            width: 100%; height: 100%;
+            z-index: 1;
+        }
+
+        .warning-overlay3 {
+            position: fixed; top: 0; left: 0;
+            width: 100%; height: 100%;
+            background: rgba(4, 1, 8, 0.65);
+            display: none; justify-content: center; align-items: center;
+            z-index: 1000;
+            backdrop-filter: blur(15px);
+            -webkit-backdrop-filter: blur(15px);
+        }
+        .warning-overlay3.show { display: flex; }
+        .warning-box3 {
+            background: linear-gradient(145deg, rgba(15,8,22,0.95), rgba(25,10,35,0.95));
+            border: 1px solid rgba(120, 40, 170, 0.4);
+            border-radius: 20px;
+            padding: 50px 60px;
+            text-align: center;
+            box-shadow: 0 0 50px rgba(90, 25, 140, 0.3);
+            animation: popIn 0.5s cubic-bezier(0.19, 1, 0.22, 1);
+        }
+        .warning-icon3 { font-size: 60px; margin-bottom: 20px; text-shadow: 0 0 20px rgba(150, 50, 200, 0.6); }
+        .warning-title3 { font-size: 32px; color: #b685ff; font-weight: bold; margin-bottom: 15px; letter-spacing: 2px;}
+        .warning-message3 { font-size: 20px; color: #e0e0e0; margin-bottom: 30px; line-height: 1.6; font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif; font-weight: normal; }
+        .unlock-btn3 {
+            background: linear-gradient(135deg, #370d54, #6b2299);
+            color: white; border: none; padding: 15px 45px;
+            font-size: 18px; border-radius: 30px; cursor: pointer;
+            transition: all 0.3s ease; box-shadow: 0 5px 20px rgba(100, 25, 150, 0.4);
+            font-weight: bold;
+        }
+        .unlock-btn3:hover { transform: translateY(-3px); box-shadow: 0 10px 30px rgba(130, 35, 200, 0.6); }
+
+        /* ========== 统一弹窗 ========== */
+        .warning-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.85);
+            display: none;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+        }
+        .warning-overlay.show {
+            display: flex;
+        }
+        .warning-box {
+            background: linear-gradient(145deg, #1a0a20, #2d1f3d);
+            border: 2px solid rgba(138, 43, 226, 0.6);
+            border-radius: 20px;
+            padding: 50px 60px;
+            text-align: center;
+            box-shadow: 0 0 60px rgba(138, 43, 226, 0.4);
+            animation: popIn 0.3s ease-out;
+        }
+        @keyframes popIn {
+            0% { transform: scale(0.8); opacity: 0; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+        .warning-icon-text {
+            font-size: 60px;
+            margin-bottom: 20px;
+            color: rgba(138, 43, 226, 0.6);
+            animation: warningIconBreath 2.33s ease-in-out infinite;
+        }
+
+        @keyframes warningIconBreath {
+            0%, 100% { transform: scale(0.94); opacity: 0.75; }
+            50% { transform: scale(1.06); opacity: 1; }
+        }
+        .warning-title {
+            font-size: 32px;
+            color: #ff6b6b;
+            font-weight: normal;
+            margin-bottom: 15px;
+        }
+        .warning-message {
+            font-size: 20px;
+            color: #e0e0e0;
+            margin-bottom: 30px;
+            line-height: 1.6;
+            font-family: -apple-system, BlinkMacSystemFont, 'PingFang SC', sans-serif;
+            font-weight: normal;
+        }
+        .unlock-btn {
+            background: linear-gradient(145deg, #8a2be2, #6a1b9a);
+            color: white;
+            border: none;
+            padding: 15px 40px;
+            font-size: 18px;
+            border-radius: 30px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 20px rgba(138, 43, 226, 0.4);
+        }
+        .unlock-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 30px rgba(138, 43, 226, 0.6);
+        }
+    </style>
+</head>
+<body>
+    <!-- 模式导航圆点 -->
+    <div class="mode-dots">
+        <div class="mode-dot" data-mode="0"></div>
+        <div class="mode-dot" data-mode="1"></div>
+        <div class="mode-dot active" data-mode="2"></div>
+    </div>
+
+    <!-- 模式1: 渐变光效背景 -->
+    <div class="mode-container" id="mode0">
+        <div class="mode1-body">
+            <div class="bg-flow">
+                <div class="flow-orb"></div>
+                <div class="flow-orb"></div>
+                <div class="flow-orb"></div>
+                <div class="flow-orb"></div>
+            </div>
+            <div class="center-content">
+                <div class="logo-text" id="logoText0">专注模式</div>
+                <div class="sub-text" id="subText0">Do Not Touch</div>
+            </div>
+            <div class="warning-icon" id="bottomWarningIcon0">
+                <img class="warning-svg" src="no-touch_3229722.png" alt="warning">
+            </div>
+            <div class="bottom-hint">FOCUS MODE</div>
+        </div>
+    </div>
+
+    <!-- 模式2: 翻页时钟 (复用index2) -->
+    <div class="mode-container" id="mode1">
+        <div class="ambient-light"></div>
+        <div class="ambient-light-2"></div>
+        <div class="ambient-light-3"></div>
+        <div class="clock-container">
+            <div class="tick-ring" id="tickRing"></div>
+            <div class="clock">
+                <div class="unit">
+                    <div class="flip-card" id="hour">
+                        <div class="top-half"><span>00</span></div>
+                        <div class="bottom-half"><span>00</span></div>
+                        <div class="flip-top"><span>00</span></div>
+                        <div class="flip-bottom"><span>00</span></div>
+                    </div>
+                    <div class="unit-label">Hours</div>
+                </div>
+                <div class="unit">
+                    <div class="flip-card" id="minute">
+                        <div class="top-half"><span>00</span></div>
+                        <div class="bottom-half"><span>00</span></div>
+                        <div class="flip-top"><span>00</span></div>
+                        <div class="flip-bottom"><span>00</span></div>
+                    </div>
+                    <div class="unit-label">Minutes</div>
+                </div>
+            </div>
+            <div class="date-label" id="dateLabel">2026年4月15日 周二</div>
+        </div>
+    </div>
+
+    <!-- 模式3: WebGL流体 -->
+    <div class="mode-container active" id="mode2">
+        <div class="mode3-body">
+            <canvas id="bgCanvas"></canvas>
+            <div class="warning-overlay3" id="warningOverlay3">
+                <div class="warning-box3">
+                    <div class="warning-icon3">🔮</div>
+                    <div class="warning-title3">专注空间已锁定</div>
+                    <div class="warning-message3">思维引擎高速运转中<br>请保持当前的节奏</div>
+                    <button class="unlock-btn3" id="unlockBtn3">唤醒系统</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 统一弹窗 -->
+    <div class="warning-overlay" id="warningOverlay">
+        <div class="warning-box">
+            <div class="warning-icon-text">⚠️</div>
+            <div class="warning-title">电脑正在工作中</div>
+            <div class="warning-message">请勿触碰屏幕<br>专注完成当前任务</div>
+            <button class="unlock-btn" id="unlockBtn">解除封印</button>
+        </div>
+    </div>
+
+    <script>
+        // ==================== 模式切换 ====================
+        let currentMode = 2;
+        const dots = document.querySelectorAll('.mode-dot');
+        const modeContainers = document.querySelectorAll('.mode-container');
+
+        function switchMode(index) {
+            if (index === currentMode) return;
+
+            // 更新圆点
+            dots[currentMode].classList.remove('active');
+            dots[index].classList.add('active');
+
+            // 更新模式容器
+            modeContainers[currentMode].classList.remove('active');
+            modeContainers[index].classList.add('active');
+
+            // 重置前一个模式的交互状态
+            resetModeState(currentMode);
+
+            currentMode = index;
+
+            // 初始化新模式的组件
+            if (index === 1) {
+                initClockMode();
+            } else if (index === 2) {
+                initWebGLMode();
+            }
+        }
+
+        function resetModeState(mode) {
+            if (mode === 0) {
+                exitWarningMode0();
+            }
+            // 其他模式的重置逻辑可以添加
+        }
+
+        dots.forEach((dot, index) => {
+            dot.addEventListener('click', () => switchMode(index));
+        });
+
+        // ==================== 模式1交互 ====================
+        let clickTimer0 = null;
+        let clickCount0 = 0;
+        let restoreTimer0 = null;
+        let isInWarningMode0 = false;
+        const INITIAL_LOGO0 = '专注模式';
+        const INITIAL_SUB0 = 'Do Not Touch';
+
+        function enterWarningMode0() {
+            const logoText = document.getElementById('logoText0');
+            const subText = document.getElementById('subText0');
+            const bottomIcon = document.getElementById('bottomWarningIcon0');
+
+            isInWarningMode0 = true;
+
+            logoText.className = 'logo-text warning-mode';
+            logoText.innerHTML = '<span class="text-left">请勿</span><img class="inline-icon" src="no-touch_3229722.png" alt=""><span class="text-right">触碰</span>';
+            subText.textContent = 'Do Not Touch';
+            subText.style.animation = 'none';
+            subText.style.opacity = '0.6';
+
+            bottomIcon.classList.add('hidden');
+        }
+
+        function exitWarningMode0() {
+            const logoText = document.getElementById('logoText0');
+            const subText = document.getElementById('subText0');
+            const bottomIcon = document.getElementById('bottomWarningIcon0');
+
+            isInWarningMode0 = false;
+
+            logoText.className = 'logo-text';
+            logoText.innerHTML = INITIAL_LOGO0;
+            subText.textContent = INITIAL_SUB0;
+            subText.style.animation = 'textBreath 6s ease-in-out infinite';
+            subText.style.opacity = '1';
+
+            bottomIcon.classList.remove('hidden');
+        }
+
+        document.addEventListener('click', (e) => {
+            if (currentMode !== 0) return;
+            if (e.target.id === 'unlockBtn') return;
+
+            const overlay = document.getElementById('warningOverlay');
+            if (overlay.classList.contains('show')) return;
+
+            if (isInWarningMode0) return;
+
+            clickCount0++;
+
+            if (clickCount0 === 1) {
+                clickTimer0 = setTimeout(() => {
+                    enterWarningMode0();
+                    restoreTimer0 = setTimeout(() => {
+                        exitWarningMode0();
+                    }, 5000);
+                    clickCount0 = 0;
+                }, 200);
+            } else if (clickCount0 === 2) {
+                clearTimeout(clickTimer0);
+                clearTimeout(restoreTimer0);
+                if (isInWarningMode0) {
+                    exitWarningMode0();
+                }
+                showDialog();
+                clickCount0 = 0;
+            }
+        });
+
+        document.addEventListener('dblclick', (e) => {
+            e.preventDefault();
+            if (currentMode !== 0) return;
+            if (isInWarningMode0) {
+                clearTimeout(clickTimer0);
+                clearTimeout(restoreTimer0);
+                exitWarningMode0();
+            }
+            if (!isDialogVisible) {
+                showDialog();
+            }
+        });
+
+        // ==================== 模式2: 翻页时钟 ====================
+        let clockInitialized = false;
+        const MAX_TICK_HEIGHT = 120;
+        const MIN_TICK_HEIGHT = 20;
+        const MAX_TICKS_AROUND = 10;
+
+        function initClockMode() {
+            if (clockInitialized) return;
+            clockInitialized = true;
+
+            createTickRing();
+
+            setInterval(() => {
+                const now = new Date();
+                const h = String(now.getHours()).padStart(2, '0');
+                const m = String(now.getMinutes()).padStart(2, '0');
+                const s = now.getSeconds();
+
+                updateCard('hour', h);
+                updateCard('minute', m);
+                updateTickHeights(s);
+            }, 1000);
+
+            updateClock();
+        }
+
+        function createTickRing() {
+            const tickRing = document.getElementById('tickRing');
+            if (!tickRing) return;
+
+            const totalTicks = 60;
+            const radiusX = 461;
+            const radiusY = 260;
+
+            for (let i = 0; i < totalTicks; i++) {
+                const tick = document.createElement('div');
+                tick.className = 'tick' + (i % 5 === 0 ? ' major' : '');
+                tick.dataset.index = i;
+
+                const angle = (i / totalTicks) * 360 - 90;
+                const radian = (angle * Math.PI) / 180;
+
+                const x = Math.cos(radian) * radiusX;
+                const y = Math.sin(radian) * radiusY;
+
+                const normalizedY = (y + radiusY) / (2 * radiusY);
+                const zIndex = Math.floor(1 + normalizedY * 9);
+
+                tick.style.transform = `translate(calc(-50% + ${x}px), calc(-50% + ${y}px)) rotate(${angle + 90}deg)`;
+                tick.style.zIndex = zIndex;
+                tick.style.opacity = 0.35;
+                tick.dataset.baseOpacity = 0.35;
+                tick.style.height = MIN_TICK_HEIGHT + 'px';
+
+                tickRing.appendChild(tick);
+            }
+        }
+
+        function updateTickHeights(second) {
+            const ticks = document.querySelectorAll('.tick');
+            if (!ticks.length) return;
+
+            ticks.forEach((tick, index) => {
+                let diff = Math.abs(index - second);
+                if (diff > 30) diff = 60 - diff;
+
+                if (diff === 0) {
+                    tick.style.height = MAX_TICK_HEIGHT + 'px';
+                    tick.style.opacity = '1';
+                    tick.classList.add('active');
+                } else if (diff <= MAX_TICKS_AROUND) {
+                    const ratio = 1 - (diff / MAX_TICKS_AROUND);
+                    const expRatio = Math.pow(ratio, 4);
+                    const height = MIN_TICK_HEIGHT + (MAX_TICK_HEIGHT - MIN_TICK_HEIGHT) * expRatio;
+                    tick.style.height = height + 'px';
+                    tick.style.opacity = (0.35 + 0.55 * expRatio) + '';
+                    tick.classList.remove('active');
+                } else {
+                    tick.style.height = MIN_TICK_HEIGHT + 'px';
+                    tick.style.opacity = tick.dataset.baseOpacity;
+                    tick.classList.remove('active');
+                }
+            });
+        }
+
+        function updateCard(id, newValue) {
+            const card = document.getElementById(id);
+            if (!card) return;
+
+            const topHalf = card.querySelector('.top-half span');
+            const bottomHalf = card.querySelector('.bottom-half span');
+            const flipTop = card.querySelector('.flip-top span');
+            const flipBottom = card.querySelector('.flip-bottom span');
+
+            const currentValue = topHalf.innerText;
+
+            if (currentValue !== newValue) {
+                flipTop.innerText = currentValue;
+                flipBottom.innerText = newValue;
+                bottomHalf.innerText = currentValue;
+
+                card.classList.remove('flipping');
+                void card.offsetWidth;
+                card.classList.add('flipping');
+
+                setTimeout(() => {
+                    topHalf.innerText = newValue;
+                    bottomHalf.innerText = newValue;
+                    flipTop.innerText = newValue;
+                    flipBottom.innerText = newValue;
+                    card.classList.remove('flipping');
+                }, 600);
+            }
+        }
+
+        function updateClock() {
+            const now = new Date();
+            const h = String(now.getHours()).padStart(2, '0');
+            const m = String(now.getMinutes()).padStart(2, '0');
+            const s = now.getSeconds();
+
+            updateCard('hour', h);
+            updateCard('minute', m);
+            updateTickHeights(s);
+            updateDate();
+        }
+
+        function updateDate() {
+            const now = new Date();
+            const year = now.getFullYear();
+            const month = now.getMonth() + 1;
+            const day = now.getDate();
+            const weekDays = ['周日', '周一', '周二', '周三', '周四', '周五', '周六'];
+            const weekDay = weekDays[now.getDay()];
+            const dateLabel = document.getElementById('dateLabel');
+            if (dateLabel) {
+                dateLabel.textContent = `${year}年${month}月${day}日 ${weekDay}`;
+            }
+        }
+
+        // ==================== 模式3: WebGL流体 ====================
+        let webglInitialized = false;
+
+        function initWebGLMode() {
+            if (webglInitialized) return;
+            webglInitialized = true;
+
+            const canvas = document.getElementById('bgCanvas');
+            if (!canvas) return;
+
+            const gl = canvas.getContext('webgl') || canvas.getContext('experimental-webgl');
+            if (!gl) return;
+
+            const vsSource = `
+                attribute vec2 position;
+                void main() { gl_Position = vec4(position, 0.0, 1.0); }
+            `;
+
+            const fsSource = `
+                precision highp float;
+                uniform vec2 u_resolution;
+                uniform float u_time;
+                uniform vec2 u_mouse;
+
+                float random (in vec2 _st) {
+                    return fract(sin(dot(_st.xy, vec2(12.9898,78.233))) * 43758.5453123);
+                }
+
+                float noise (in vec2 _st) {
+                    vec2 i = floor(_st); vec2 f = fract(_st);
+                    float a = random(i); float b = random(i + vec2(1.0, 0.0));
+                    float c = random(i + vec2(0.0, 1.0)); float d = random(i + vec2(1.0, 1.0));
+                    vec2 u = f * f * (3.0 - 2.0 * f);
+                    return mix(a, b, u.x) + (c - a)* u.y * (1.0 - u.x) + (d - b) * u.x * u.y;
+                }
+
+                #define OCTAVES 3
+                float fbm (in vec2 _st) {
+                    float v = 0.0; float a = 0.5;
+                    vec2 shift = vec2(100.0);
+                    mat2 rot = mat2(cos(0.5), sin(0.5), -sin(0.5), cos(0.50));
+                    for (int i = 0; i < OCTAVES; ++i) {
+                        v += a * noise(_st); _st = rot * _st * 2.0 + shift; a *= 0.5;
+                    }
+                    return v;
+                }
+
+                void main() {
+                    vec2 st = gl_FragCoord.xy / u_resolution.xy;
+                    vec2 aspect = vec2(u_resolution.x / u_resolution.y, 1.0);
+                    st *= aspect;
+
+                    vec2 mouse = u_mouse / u_resolution.xy * aspect;
+
+                    vec2 dMouse = mouse - st;
+                    float dist = length(dMouse);
+                    float effect = smoothstep(0.8, 0.0, dist);
+                    st -= dMouse * effect * 0.15;
+
+                    st *= 2.0;
+
+                    vec2 q = vec2(0.);
+                    q.x = fbm(st + 0.01 * u_time);
+                    q.y = fbm(st + vec2(1.0) - 0.01 * u_time);
+
+                    vec2 r = vec2(0.);
+                    r.x = fbm(st + 1.2 * q + vec2(1.7, 9.2) + 0.03 * u_time);
+                    r.y = fbm(st + 1.2 * q + vec2(8.3, 2.8) + 0.02 * u_time);
+
+                    float f = fbm(st + r);
+
+                    float fluidMask = smoothstep(0.35, 0.90, f);
+
+                    float sheen = abs(sin(f * 12.0 + u_time * 0.5));
+                    sheen = smoothstep(0.05, 0.95, sheen);
+
+                    vec3 pureBlack = vec3(0.01, 0.00, 0.02);
+                    vec3 darkPurple = vec3(0.18, 0.02, 0.28);
+                    vec3 brightPurple = vec3(0.40, 0.10, 0.65);
+
+                    vec3 color = mix(pureBlack, darkPurple, fluidMask * 1.5);
+
+                    float sheenMask = smoothstep(0.45, 0.90, f) * sheen;
+                    color = mix(color, brightPurple, sheenMask * 1.2);
+
+                    color += vec3(0.2, 0.05, 0.3) * effect * 0.15;
+
+                    gl_FragColor = vec4(color, 1.0);
+                }
+            `;
+
+            function createShader(gl, type, source) {
+                const shader = gl.createShader(type);
+                gl.shaderSource(shader, source);
+                gl.compileShader(shader);
+                return shader;
+            }
+
+            const program = gl.createProgram();
+            gl.attachShader(program, createShader(gl, gl.VERTEX_SHADER, vsSource));
+            gl.attachShader(program, createShader(gl, gl.FRAGMENT_SHADER, fsSource));
+            gl.linkProgram(program);
+            gl.useProgram(program);
+
+            const positionBuffer = gl.createBuffer();
+            gl.bindBuffer(gl.ARRAY_BUFFER, positionBuffer);
+            gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1,-1, 1,-1, -1,1, -1,1, 1,-1, 1,1]), gl.STATIC_DRAW);
+
+            const positionLocation = gl.getAttribLocation(program, "position");
+            gl.enableVertexAttribArray(positionLocation);
+            gl.vertexAttribPointer(positionLocation, 2, gl.FLOAT, false, 0, 0);
+
+            const uResolution = gl.getUniformLocation(program, "u_resolution");
+            const uTime = gl.getUniformLocation(program, "u_time");
+            const uMouse = gl.getUniformLocation(program, "u_mouse");
+
+            let targetMouseX = window.innerWidth / 2;
+            let targetMouseY = window.innerHeight / 2;
+            let currentMouseX = targetMouseX;
+            let currentMouseY = targetMouseY;
+
+            window.addEventListener('mousemove', (e) => {
+                targetMouseX = e.clientX;
+                targetMouseY = window.innerHeight - e.clientY;
+            });
+
+            function resize() {
+                canvas.width = window.innerWidth;
+                canvas.height = window.innerHeight;
+                gl.viewport(0, 0, canvas.width, canvas.height);
+                gl.uniform2f(uResolution, canvas.width, canvas.height);
+            }
+
+            window.addEventListener('resize', resize);
+            resize();
+
+            let startTime = Date.now();
+            function render() {
+                if (currentMode !== 2) {
+                    requestAnimationFrame(render);
+                    return;
+                }
+
+                gl.uniform1f(uTime, (Date.now() - startTime) * 0.002);
+
+                currentMouseX += (targetMouseX - currentMouseX) * 0.06;
+                currentMouseY += (targetMouseY - currentMouseY) * 0.06;
+
+                gl.uniform2f(uMouse, currentMouseX, currentMouseY);
+                gl.drawArrays(gl.TRIANGLES, 0, 6);
+                requestAnimationFrame(render);
+            }
+            render();
+        }
+
+        // ==================== 弹窗 ====================
+        let isDialogVisible = false;
+
+        function showDialog() {
+            isDialogVisible = true;
+            document.getElementById('warningOverlay').classList.add('show');
+        }
+
+        function hideDialog() {
+            isDialogVisible = false;
+            document.getElementById('warningOverlay').classList.remove('show');
+        }
+
+        document.addEventListener('keydown', () => {
+            if (!isDialogVisible) {
+                showDialog();
+            }
+        });
+
+        document.getElementById('unlockBtn').addEventListener('click', () => {
+            hideDialog();
+            if (window.electronAPI) {
+                window.electronAPI.quitAll();
+            } else {
+                window.close();
+            }
+        });
+
+        document.getElementById('warningOverlay').addEventListener('click', (e) => {
+            if (e.target.id === 'warningOverlay') {
+                hideDialog();
+                if (currentMode === 0) {
+                    exitWarningMode0();
+                }
+            }
+        });
+
+        // 模式2和模式3双击弹窗
+        document.addEventListener('dblclick', (e) => {
+            if (currentMode === 0) return; // 模式1有自己的双击处理
+            e.preventDefault();
+            if (currentMode === 2) {
+                // 模式3使用自己的弹窗
+                if (!isDialogVisible3) {
+                    document.getElementById('warningOverlay3').classList.add('show');
+                    isDialogVisible3 = true;
+                }
+            } else if (!isDialogVisible) {
+                showDialog();
+            }
+        });
+
+        // ==================== 模式3弹窗 ====================
+        let isDialogVisible3 = false;
+
+        document.getElementById('unlockBtn3').addEventListener('click', () => {
+            document.getElementById('warningOverlay3').classList.remove('show');
+            isDialogVisible3 = false;
+            if (window.electronAPI) {
+                window.electronAPI.quitAll();
+            } else {
+                window.close();
+            }
+        });
+
+        document.getElementById('warningOverlay3').addEventListener('click', (e) => {
+            if (e.target.id === 'warningOverlay3') {
+                document.getElementById('warningOverlay3').classList.remove('show');
+                isDialogVisible3 = false;
+            }
+        });
+
+        // 初始化模式3
+        document.getElementById('mode2').classList.add('active');
+        initWebGLMode();
+    </script>
+</body>
+</html>

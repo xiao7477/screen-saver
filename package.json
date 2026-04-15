@@ -1,0 +1,12 @@
+{
+  "name": "focus-guard",
+  "version": "1.0.0",
+  "description": "电脑防干扰程序",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron ."
+  },
+  "dependencies": {
+    "electron": "^33.0.0"
+  }
+}
